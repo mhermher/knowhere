@@ -1,0 +1,14 @@
+# Generated data & raw API caches (reproducible via `python -m pipeline.run`)
+data/
+web/public/data/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Frontend / Node
+node_modules/
+dist/
+*.tsbuildinfo
+.DS_Store
