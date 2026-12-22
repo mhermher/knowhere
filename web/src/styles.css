@@ -1908,16 +1908,22 @@ button {
   color: var(--text-dim);
 }
 
-/* Responsive mobile layout */
+/* Responsive tablet & mobile layout */
 @media (max-width: 960px) {
+  .topbar {
+    padding: 10px 14px;
+    gap: 10px;
+  }
+
   .workspace {
     grid-template-columns: 1fr;
-    padding: 12px;
+    padding: 12px 14px max(20px, env(safe-area-inset-bottom));
+    gap: 12px;
   }
 
   .directory-workspace,
   .stats-workspace {
-    padding: 12px;
+    padding: 12px 14px max(24px, env(safe-area-inset-bottom));
   }
 
   .region-grid {
@@ -1926,6 +1932,262 @@ button {
 
   .globe-panel,
   .globe-stage {
-    min-height: 410px;
+    height: clamp(310px, 45svh, 430px);
+    min-height: 310px;
+  }
+
+  .guess-list {
+    overflow-y: visible;
+    padding-right: 0;
+  }
+
+  .directory-table-scroll {
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+@media (max-width: 640px) {
+  .topbar {
+    position: static;
+    padding: 9px 12px;
+    gap: 8px;
+  }
+
+  .brand-group {
+    width: 100%;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .brand-title {
+    font-size: 18px;
+  }
+
+  .mode-nav button {
+    padding: 6px 9px;
+    font-size: 12px;
+  }
+
+  .topbar-controls {
+    width: 100%;
+    gap: 6px;
+    justify-content: flex-start;
+  }
+
+  .topbar-controls .tier-select {
+    flex: 1 1 130px;
+    min-width: 0;
+    font-size: 16px;
+    padding: 5px 8px;
+  }
+
+  .util-btn {
+    padding: 6px 8px;
+    font-size: 11.5px;
+  }
+
+  .help-banner {
+    padding: 10px 12px;
+    font-size: 12px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .workspace {
+    padding: 8px 10px max(20px, env(safe-area-inset-bottom));
+    gap: 10px;
+  }
+
+  .globe-panel,
+  .globe-stage {
+    height: clamp(270px, 41svh, 350px);
+    min-height: 270px;
+    border-radius: 14px;
+  }
+
+  .canvas-hud-tl {
+    top: 8px;
+    left: 8px;
+  }
+
+  .canvas-hud-tr {
+    top: 8px;
+    right: 8px;
+  }
+
+  .canvas-hud-bottom {
+    bottom: 6px;
+    left: 8px;
+    right: 8px;
+    transform: none;
+    max-width: none;
+    border-radius: 10px;
+    padding: 4px 9px;
+    white-space: normal;
+    justify-content: center;
+    text-align: center;
+    font-size: 10.5px;
+    line-height: 1.3;
+  }
+
+  .canvas-hud-bottom span {
+    display: block;
+    text-align: center;
+  }
+
+  .hud-btn {
+    min-height: 30px;
+    padding: 0 8px;
+    font-size: 11.5px;
+  }
+
+  .panel-card {
+    padding: 12px;
+    gap: 10px;
+    border-radius: 14px;
+  }
+
+  .panel-title {
+    font-size: 15.5px;
+  }
+
+  .panel-subtitle {
+    font-size: 12px;
+  }
+
+  /* Prevent iOS Safari zoom on input focus */
+  .search-input,
+  .dir-search-input {
+    font-size: 16px;
+  }
+
+  .search-box {
+    height: 44px;
+  }
+
+  .search-dropdown {
+    max-height: 230px;
+  }
+
+  .search-option {
+    padding: 10px;
+  }
+
+  .guess-row {
+    padding: 6px 9px;
+    gap: 7px;
+  }
+
+  .result-banner {
+    padding: 12px;
+  }
+
+  .result-top {
+    gap: 10px;
+  }
+
+  .result-city {
+    font-size: 18px;
+  }
+
+  .result-actions {
+    gap: 8px;
+  }
+
+  .result-actions button {
+    flex: 1;
+    min-height: 38px;
+  }
+
+  .panel-footer {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* Mobile City Directory */
+  .directory-workspace,
+  .stats-workspace {
+    padding: 10px 10px max(24px, env(safe-area-inset-bottom));
+    gap: 12px;
+  }
+
+  .directory-header-card,
+  .stats-card {
+    padding: 14px;
+    border-radius: 14px;
+  }
+
+  .directory-title {
+    font-size: 18px;
+  }
+
+  .dir-search-wrap,
+  .dir-select {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .dir-select {
+    font-size: 16px;
+  }
+
+  .directory-table th.col-coords,
+  .directory-table td.col-coords {
+    display: none;
+  }
+
+  .directory-table tbody td {
+    padding: 8px 10px;
+    font-size: 12.5px;
+  }
+
+  .th-btn {
+    padding: 9px 10px;
+  }
+
+  .dir-alias-line {
+    max-width: 180px;
+  }
+
+  .col-rating {
+    width: 115px;
+  }
+
+  .dir-rating-bar {
+    min-width: 44px;
+  }
+
+  .directory-pagination {
+    justify-content: center;
+    padding: 10px 12px;
+  }
+
+  /* Mobile Stats Page */
+  .stats-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .kpi-card {
+    padding: 10px 11px;
+  }
+
+  .kpi-value {
+    font-size: 19px;
+  }
+
+  .kpi-value-sm {
+    font-size: 14px;
+  }
+
+  .history-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 10px;
+  }
+
+  .history-mode-pill {
+    grid-column: 1 / -1;
+    justify-self: start;
   }
 }

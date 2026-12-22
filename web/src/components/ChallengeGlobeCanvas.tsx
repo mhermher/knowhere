@@ -186,20 +186,50 @@ export const ChallengeGlobeCanvas: React.FC<ChallengeGlobeProps> = ({
     };
   }, [mode, linePuzzle]);
 
-  // Drag & wheel zoom
+  // Drag, 2-finger pinch-to-zoom & wheel zoom
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
+    const pointers = new Map<number, { x: number; y: number }>();
+    let lastPinchDist: number | null = null;
+
+    const getPinchDist = (): number | null => {
+      if (pointers.size < 2) return null;
+      const pts = Array.from(pointers.values());
+      return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    };
+
     const onPointerDown = (e: PointerEvent) => {
       canvas.setPointerCapture(e.pointerId);
-      viewRef.current.dragging = true;
-      viewRef.current.lastX = e.clientX;
-      viewRef.current.lastY = e.clientY;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size === 1) {
+        viewRef.current.dragging = true;
+        viewRef.current.lastX = e.clientX;
+        viewRef.current.lastY = e.clientY;
+        lastPinchDist = null;
+      } else if (pointers.size === 2) {
+        viewRef.current.dragging = false;
+        lastPinchDist = getPinchDist();
+      }
     };
 
     const onPointerMove = (e: PointerEvent) => {
+      if (!pointers.has(e.pointerId)) return;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       const v = viewRef.current;
+
+      if (pointers.size >= 2) {
+        const dist = getPinchDist();
+        if (dist !== null && lastPinchDist !== null && lastPinchDist > 8) {
+          const ratio = dist / lastPinchDist;
+          v.targetZoom = clamp(v.targetZoom * ratio, MIN_ZOOM, MAX_ZOOM);
+          setIsMoved(true);
+        }
+        lastPinchDist = dist;
+        return;
+      }
+
       if (!v.dragging) return;
       const dx = e.clientX - v.lastX;
       const dy = e.clientY - v.lastY;
@@ -212,13 +242,22 @@ export const ChallengeGlobeCanvas: React.FC<ChallengeGlobeProps> = ({
     };
 
     const onPointerUp = (e: PointerEvent) => {
-      if (viewRef.current.dragging) {
+      pointers.delete(e.pointerId);
+      try {
+        canvas.releasePointerCapture(e.pointerId);
+      } catch {
+        // ignore
+      }
+      if (pointers.size < 2) {
+        lastPinchDist = null;
+      }
+      if (pointers.size === 1) {
+        const remaining = Array.from(pointers.values())[0];
+        viewRef.current.lastX = remaining.x;
+        viewRef.current.lastY = remaining.y;
+        viewRef.current.dragging = true;
+      } else {
         viewRef.current.dragging = false;
-        try {
-          canvas.releasePointerCapture(e.pointerId);
-        } catch {
-          // ignore
-        }
       }
     };
 
