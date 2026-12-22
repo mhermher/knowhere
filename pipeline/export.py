@@ -153,7 +153,7 @@ def export_all(
 
     lines: list[str] = []
     lines.append("=" * 96)
-    lines.append("POINTWHERE REPRODUCIBLE PIPELINE DIAGNOSTICS (L1-ARTICLE-DEPTH)")
+    lines.append("KNOWHERE REPRODUCIBLE PIPELINE DIAGNOSTICS (L1-ARTICLE-DEPTH)")
     lines.append("=" * 96)
     lines.append(f"Generated at (UTC)             : {generated_at}")
     lines.append(f"Raw Wikidata settlements       : {total_raw:,}")

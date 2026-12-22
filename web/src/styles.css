@@ -262,6 +262,14 @@ button {
   70% { transform: translateX(-2px); }
 }
 
+.brand-icon {
+  width: 24px;
+  height: 24px;
+  display: block;
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.35));
+}
+
 .brand-dot {
   width: 11px;
   height: 11px;

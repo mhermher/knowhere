@@ -76,7 +76,7 @@ def main() -> None:
     print(f"[lakes] Downloading {NE_50M_LAKES_URL} ...")
     req = urllib.request.Request(
         NE_50M_LAKES_URL,
-        headers={"User-Agent": "PointWherePipeline/1.0 (Natural Earth 50m lakes)"},
+        headers={"User-Agent": "knowherePipeline/1.0 (Natural Earth 50m lakes)"},
     )
     raw = json.loads(urllib.request.urlopen(req, timeout=30).read().decode("utf-8"))
 

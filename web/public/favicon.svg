@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="globe" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#172c4d" />
+      <stop offset="60%" stop-color="#0b1526" />
+      <stop offset="100%" stop-color="#050a14" />
+    </radialGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.7" />
+      <stop offset="100%" stop-color="#f59e0b" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <!-- Outer globe sphere -->
+  <circle cx="32" cy="32" r="29" fill="url(#globe)" stroke="#38bdf8" stroke-width="2.6" />
+
+  <!-- Subtle spherical latitude & meridian curves -->
+  <ellipse cx="32" cy="32" rx="14" ry="28.5" fill="none" stroke="#38bdf8" stroke-opacity="0.22" stroke-width="1.4" />
+  <path d="M5 24 Q32 30 59 24" fill="none" stroke="#38bdf8" stroke-opacity="0.22" stroke-width="1.4" />
+  <path d="M5 40 Q32 34 59 40" fill="none" stroke="#38bdf8" stroke-opacity="0.22" stroke-width="1.4" />
+
+  <!-- Outward great-circle triangulation vectors -->
+  <path d="M32 32 Q42 20 50 16" fill="none" stroke="#10b981" stroke-width="3" stroke-linecap="round" />
+  <polygon points="53,14 45.5,14.8 49.2,21" fill="#10b981" />
+
+  <path d="M32 32 Q21 37 14 47" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" />
+  <polygon points="12,50 19.2,46.8 14,42" fill="#38bdf8" />
+
+  <!-- Central amber mystery beacon -->
+  <circle cx="32" cy="32" r="11" fill="url(#glow)" />
+  <circle cx="32" cy="32" r="6" fill="#f59e0b" stroke="#fef3c7" stroke-width="1.8" />
+</svg>

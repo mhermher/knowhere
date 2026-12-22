@@ -1,4 +1,4 @@
-# PointWhere
+# knowhere
 
 A client-side 3D globe geography game suite powered by a reproducible, config-driven Wikidata + Wikipedia L1-article-depth city database.
 
@@ -58,11 +58,11 @@ The workflow in [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) d
 2. Upload your locally built `data/output/game_data.json` as the `data-latest` release asset:
    ```bash
    gh release create data-latest data/output/game_data.json \
-     --title "PointWhere City Dataset" \
+     --title "knowhere City Dataset" \
      --notes "Generated via python -m pipeline.run"
    ```
 3. In GitHub repo settings: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-4. Trigger **Actions → Deploy PointWhere to GitHub Pages → Run workflow** (subsequent pushes to `main` deploy automatically).
+4. Trigger **Actions → Deploy knowhere to GitHub Pages → Run workflow** (subsequent pushes to `main` deploy automatically).
 5. To publish a refreshed dataset later:
    ```bash
    python -m pipeline.run

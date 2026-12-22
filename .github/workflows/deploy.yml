@@ -1,4 +1,4 @@
-name: Deploy PointWhere to GitHub Pages
+name: Deploy knowhere to GitHub Pages
 
 on:
   push:

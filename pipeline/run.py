@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-PointWhere Reproducible City Database Builder
+knowhere Reproducible City Database Builder
 ---------------------------------------------
 Usage:
     python -m pipeline.run
@@ -31,7 +31,7 @@ DEFAULT_CONFIG = Path(__file__).resolve().parent / "config.json"
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Build PointWhere city database (L1-article-depth).")
+    parser = argparse.ArgumentParser(description="Build knowhere city database (L1-article-depth).")
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG, help="Path to pipeline config JSON")
     parser.add_argument("--raw-dir", type=Path, default=ROOT / "data" / "raw", help="Raw API cache directory")
     parser.add_argument("--out-dir", type=Path, default=ROOT / "data" / "output", help="Generated outputs directory")

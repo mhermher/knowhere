@@ -42,7 +42,7 @@ export function getTargetPool(targets: City[], difficulty: Difficulty): City[] {
 
 export function pickDailyTarget(targets: City[], difficulty: Difficulty, dateKey: string): City {
   const pool = getTargetPool(targets, difficulty);
-  const seed = hashString(`pointwhere:${dateKey}:${difficulty}`);
+  const seed = hashString(`knowhere:${dateKey}:${difficulty}`);
   return pool[seed % pool.length];
 }
 
@@ -57,8 +57,8 @@ export function pickRandomTarget(
   return source[Math.floor(Math.random() * source.length)];
 }
 
-const STATS_KEY = 'pointwhere_stats_v1';
-const DAILY_KEY_PREFIX = 'pointwhere_daily_v1_';
+const STATS_KEY = 'knowhere_stats_v1';
+const DAILY_KEY_PREFIX = 'knowhere_daily_v1_';
 
 export function loadStats(): PlayerStats {
   try {

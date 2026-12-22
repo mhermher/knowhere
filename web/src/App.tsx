@@ -540,8 +540,8 @@ export const App: React.FC = () => {
       const tierLabel = DIFFICULTY_LABELS[difficulty];
       const header =
         mode === 'daily'
-          ? `PointWhere Daily (${getTodayDateKey()} · ${tierLabel}) — ${status === 'won' ? `${guesses.length}/${MAX_GUESSES}` : `X/${MAX_GUESSES}`} · Score ${roundScore}/${MAX_ROUND_SCORE}`
-          : `PointWhere (${tierLabel}) — ${status === 'won' ? `${guesses.length}/${MAX_GUESSES}` : `X/${MAX_GUESSES}`} · Score ${roundScore}/${MAX_ROUND_SCORE}`;
+          ? `knowhere Daily (${getTodayDateKey()} · ${tierLabel}) — ${status === 'won' ? `${guesses.length}/${MAX_GUESSES}` : `X/${MAX_GUESSES}`} · Score ${roundScore}/${MAX_ROUND_SCORE}`
+          : `knowhere (${tierLabel}) — ${status === 'won' ? `${guesses.length}/${MAX_GUESSES}` : `X/${MAX_GUESSES}`} · Score ${roundScore}/${MAX_ROUND_SCORE}`;
       const rows = guesses.map((g) =>
         g.isWin
           ? '🎯 EXACT MATCH'
@@ -549,7 +549,7 @@ export const App: React.FC = () => {
       );
       text = [header, ...rows].join('\n');
     } else if (playMode === 'circle' && circlePuzzle) {
-      const header = `PointWhere Circle (${formatDistance(circlePuzzle.radiusKm, unit)} radius) — ${circleTotalPoints}/${MAX_ROUND_SCORE}`;
+      const header = `knowhere Circle (${formatDistance(circlePuzzle.radiusKm, unit)} radius) — ${circleTotalPoints}/${MAX_ROUND_SCORE}`;
       const rows = circleGuesses.map((g) =>
         g.inside
           ? `${g.points >= 20 ? '🟢' : g.points >= 15 ? '🟡' : '🔵'} +${g.points} pts (#${g.circleRank} in circle)`
@@ -557,7 +557,7 @@ export const App: React.FC = () => {
       );
       text = [header, ...rows].join('\n');
     } else if (playMode === 'corridor' && linePuzzle) {
-      const header = `PointWhere Beeline (${BEELINE_DIFFICULTY_LABELS[beelineDiff]} · ${linePuzzle.cityA.name} ↔ ${linePuzzle.cityB.name}) — ${lineTotalPoints}/${MAX_ROUND_SCORE}`;
+      const header = `knowhere Beeline (${BEELINE_DIFFICULTY_LABELS[beelineDiff]} · ${linePuzzle.cityA.name} ↔ ${linePuzzle.cityB.name}) — ${lineTotalPoints}/${MAX_ROUND_SCORE}`;
       const rows = lineGuesses.map((g) =>
         g.onSegment
           ? `${g.points >= 16 ? '🟢' : g.points >= 11 ? '🟡' : '🔵'} +${g.points} pts (${formatDistance(g.perpDistanceKm, unit)} off line)`
@@ -602,7 +602,7 @@ export const App: React.FC = () => {
     return (
       <div className="center-screen">
         <div className="error-card">
-          <h1>PointWhere</h1>
+          <h1>knowhere</h1>
           <p>{error}</p>
           <p className="muted">
             Generate the dataset first with <code>python -m pipeline.run</code>, then restart the dev
@@ -635,7 +635,9 @@ export const App: React.FC = () => {
       distribution: Array(MAX_GUESSES).fill(0),
     });
     try {
+      localStorage.removeItem('knowhere_stats_v1');
       localStorage.removeItem('pointwhere_stats_v1');
+      localStorage.removeItem('pointwhere_stats_v2');
     } catch {
       // ignore
     }
@@ -656,8 +658,8 @@ export const App: React.FC = () => {
       <header className="topbar">
         <div className="brand-group">
           <div className="brand">
-            <span className="brand-dot" aria-hidden="true" />
-            <span className="brand-title">PointWhere</span>
+            <img className="brand-icon" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" aria-hidden="true" />
+            <span className="brand-title">knowhere</span>
           </div>
 
           <nav className="segmented mode-nav" aria-label="Game modes">
@@ -833,7 +835,7 @@ export const App: React.FC = () => {
             ) : viewPage === 'directory' ? (
               <>
                 <strong>City Index:</strong> Browse, search, filter, and sort all{' '}
-                <strong>{data.cities.length.toLocaleString()}</strong> locations in PointWhere.
+                <strong>{data.cities.length.toLocaleString()}</strong> locations in knowhere.
                 Every city carries a continuous prominence rating (<code>0.000</code>–
                 <code>1.000</code>) computed from L1-speaker-weighted Wikipedia article depth across{' '}
                 {data.meta.l1LanguageCount} languages; the top{' '}

@@ -1,1 +1,1 @@
-"""PointWhere reproducible city dataset pipeline."""
+"""knowhere reproducible city dataset pipeline."""

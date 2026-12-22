@@ -233,7 +233,8 @@ export interface FullPlayerStats {
   history: RoundHistoryEntry[];
 }
 
-const STATS_V2_KEY = 'pointwhere_stats_v2';
+const STATS_V2_KEY = 'knowhere_stats_v2';
+const LEGACY_PW_V2_KEY = 'pointwhere_stats_v2';
 const LEGACY_V1_KEY = 'pointwhere_stats_v1';
 const MAX_HISTORY = 40;
 
@@ -386,6 +387,13 @@ export function loadFullStats(): FullPlayerStats {
     const raw = localStorage.getItem(STATS_V2_KEY);
     if (raw) {
       return hydrateFullStats(JSON.parse(raw) as Partial<FullPlayerStats>);
+    }
+    // Seamlessly migrate prior PointWhere v2 stats into knowhere_stats_v2
+    const legacyV2Raw = localStorage.getItem(LEGACY_PW_V2_KEY);
+    if (legacyV2Raw) {
+      const migratedV2 = hydrateFullStats(JSON.parse(legacyV2Raw) as Partial<FullPlayerStats>);
+      saveFullStats(migratedV2);
+      return migratedV2;
     }
     // Migrate legacy v1 Triangulate counts into Classic so prior players keep their progress
     const legacyRaw = localStorage.getItem(LEGACY_V1_KEY);

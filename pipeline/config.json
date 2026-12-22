@@ -1,10 +1,10 @@
 {
-  "description": "Declarative configuration for the PointWhere L1-article-depth city database pipeline.",
+  "description": "Declarative configuration for the knowhere L1-article-depth city database pipeline.",
   "endpoints": {
     "qlever": "https://qlever.dev/api/wikidata",
     "wdqs": "https://query.wikidata.org/sparql",
     "wikipedia_api_template": "https://{lang}.wikipedia.org/w/api.php",
-    "user_agent": "PointWherePipeline/1.0 (https://github.com/pointwhere; reproducible city dataset builder) Python/3"
+    "user_agent": "knowherePipeline/1.0 (https://github.com/knowhere; reproducible city dataset builder) Python/3"
   },
   "thresholds": {
     "min_sitelinks_fetch": 20,
