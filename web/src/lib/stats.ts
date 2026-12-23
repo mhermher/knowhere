@@ -551,8 +551,8 @@ export function recordCircleRound(params: {
   for (const g of params.guesses) {
     if (g.inside) {
       insideCt += 1;
-      if (g.circleRank >= 4) clean20Ct += 1;
-      else if (g.circleRank >= 1 && g.circleRank <= 3) trapCt += 1;
+      if (g.points >= 20) clean20Ct += 1;
+      else trapCt += 1;
     }
   }
   tier.totalGuesses += params.guesses.length;

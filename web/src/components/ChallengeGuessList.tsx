@@ -97,9 +97,9 @@ export const ChallengeGuessList: React.FC<ChallengeGuessListProps> = ({
                   className="vector-dir"
                   title={
                     g.inside
-                      ? g.circleRank <= 3
-                        ? `#${g.circleRank} highest-rated city in this circle`
-                        : `#${g.circleRank} in this circle (outside top 3 — full 20 pts!)`
+                      ? g.points < 20
+                        ? `#${g.circleRank} highest-rated city in this circle (trap)`
+                        : `#${g.circleRank} in this circle (full 20 pts!)`
                       : 'Outside circle boundary'
                   }
                 >

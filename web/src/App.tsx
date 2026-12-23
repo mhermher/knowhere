@@ -19,6 +19,7 @@ import type {
 } from './types';
 import { loadGameData } from './lib/data';
 import {
+  CIRCLE_TRAP_POINTS,
   MAX_ROUND_SCORE,
   bearingToCompass,
   computeCircleRankScore,
@@ -114,11 +115,15 @@ export const App: React.FC = () => {
   const [copied, setCopied] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
   const [viewPage, setViewPage] = useState<ViewPage>('game');
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [mobileGuessesOpen, setMobileGuessesOpen] = useState(false);
 
   const recentTargetIdsRef = useRef<Set<string>>(new Set());
   const lineBouncesRef = useRef<number>(0);
   const searchRef = useRef<CitySearchHandle | null>(null);
   const nextBtnRef = useRef<HTMLButtonElement | null>(null);
+  const sidePanelRef = useRef<HTMLElement | null>(null);
+  const prevCompleteRef = useRef<boolean>(false);
 
   const makeGuessRecord = useCallback((city: City, tgt: City): GuessRecord => {
     const isWin = city.id === tgt.id;
@@ -245,8 +250,32 @@ export const App: React.FC = () => {
     }
   }, [isRoundComplete, activeRoundKey, playMode, viewPage]);
 
+  // Close mobile guesses drawer on mode switch, page switch, or round completion;
+  // on mobile, smoothly scroll down to the result banner when a round completes.
+  useEffect(() => {
+    if (isRoundComplete || viewPage !== 'game') {
+      setMobileGuessesOpen(false);
+    }
+    const wasComplete = prevCompleteRef.current;
+    prevCompleteRef.current = isRoundComplete;
+
+    if (
+      !wasComplete &&
+      isRoundComplete &&
+      viewPage === 'game' &&
+      typeof window !== 'undefined' &&
+      window.matchMedia('(max-width: 768px)').matches
+    ) {
+      window.setTimeout(() => {
+        sidePanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 90);
+    }
+  }, [isRoundComplete, viewPage, playMode]);
+
   const handlePlayModeChange = (next: PlayMode) => {
     setViewPage('game');
+    setMobileDrawerOpen(false);
+    setMobileGuessesOpen(false);
     if (next === playMode || !data) return;
     setPlayMode(next);
     setHoveredGuessId(null);
@@ -284,6 +313,10 @@ export const App: React.FC = () => {
 
   const handleNextRound = () => {
     if (!data) return;
+    setMobileGuessesOpen(false);
+    if (typeof window !== 'undefined' && window.matchMedia('(max-width: 768px)').matches) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
     if (playMode === 'triangulate') {
       if (mode === 'daily') {
         setMode('endless');
@@ -347,7 +380,7 @@ export const App: React.FC = () => {
       const dist = haversineKm(circlePuzzle.centerLat, circlePuzzle.centerLon, city.lat, city.lon);
       const inside = dist <= circlePuzzle.radiusKm;
       const { circleRank, points } = inside
-        ? computeCircleRankScore(city.id, circlePuzzle.insideCities)
+        ? computeCircleRankScore(city.id, circlePuzzle.insideCities, circleDiff)
         : { circleRank: 0, points: 0 };
       const next = [
         ...circleGuesses,
@@ -655,6 +688,14 @@ export const App: React.FC = () => {
 
   return (
     <div className={`app-shell ${viewPage !== 'game' ? 'is-directory' : ''}`}>
+      {mobileDrawerOpen && (
+        <div
+          className="mobile-drawer-backdrop"
+          onPointerDown={() => setMobileDrawerOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
       <header className="topbar">
         <div className="brand-group">
           <div className="brand">
@@ -685,9 +726,29 @@ export const App: React.FC = () => {
               Beeline
             </button>
           </nav>
+
+          <button
+            type="button"
+            className={`mobile-drawer-toggle ${mobileDrawerOpen ? 'is-open' : ''}`}
+            onClick={() => setMobileDrawerOpen((v) => !v)}
+            aria-expanded={mobileDrawerOpen}
+            aria-label="Toggle options and menu"
+            title="Options & Menu"
+          >
+            <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
+              <path
+                d="M3.5 6L8 10.5L12.5 6"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
         </div>
 
-        <div className="topbar-controls">
+        <div className={`topbar-controls ${mobileDrawerOpen ? 'is-drawer-open' : ''}`}>
           {viewPage === 'game' && playMode === 'triangulate' && (
             <>
               <div className="segmented">
@@ -777,7 +838,10 @@ export const App: React.FC = () => {
           <button
             type="button"
             className={`util-btn ${viewPage === 'stats' ? 'active' : ''}`}
-            onClick={() => setViewPage((v) => (v === 'stats' ? 'game' : 'stats'))}
+            onClick={() => {
+              setViewPage((v) => (v === 'stats' ? 'game' : 'stats'));
+              setMobileDrawerOpen(false);
+            }}
             title="View stats & geographic rating"
             aria-pressed={viewPage === 'stats'}
           >
@@ -795,7 +859,10 @@ export const App: React.FC = () => {
           <button
             type="button"
             className={`util-btn ${viewPage === 'directory' ? 'active' : ''}`}
-            onClick={() => setViewPage((v) => (v === 'directory' ? 'game' : 'directory'))}
+            onClick={() => {
+              setViewPage((v) => (v === 'directory' ? 'game' : 'directory'));
+              setMobileDrawerOpen(false);
+            }}
             title="Browse all city ratings & rankings"
             aria-pressed={viewPage === 'directory'}
           >
@@ -813,7 +880,10 @@ export const App: React.FC = () => {
           <button
             type="button"
             className="icon-btn"
-            onClick={() => setShowHelp((v) => !v)}
+            onClick={() => {
+              setShowHelp((v) => !v);
+              setMobileDrawerOpen(false);
+            }}
             title="How to play"
             aria-label="How to play"
           >
@@ -855,11 +925,11 @@ export const App: React.FC = () => {
               <>
                 <strong>Circle:</strong> Name <strong>{CIRCLE_MAX_GUESSES} cities</strong> inside
                 the glowing {formatDistance(CIRCLE_DIFFICULTY_RADII[circleDiff], unit)}-radius
-                circle, trying to <strong>avoid the top 3</strong> highest-rated cities inside.
-                #1 scores <strong>5 pts</strong>, #2 scores <strong>10 pts</strong>, #3 scores{' '}
-                <strong>15 pts</strong>, and every other city inside earns a full{' '}
-                <strong>20 pts</strong> (up to <strong>100 total</strong>). Outside scores{' '}
-                <strong>0</strong>!
+                circle, avoiding the top{' '}
+                <strong>{CIRCLE_TRAP_POINTS[circleDiff].length}</strong> highest-rated cities inside
+                (<strong>{CIRCLE_TRAP_POINTS[circleDiff].join(' / ')} pts</strong>). Every other
+                city inside earns a full <strong>20 pts</strong> (up to <strong>100 total</strong>
+                ). Outside scores <strong>0</strong>!
               </>
             ) : (
               <>
@@ -892,7 +962,7 @@ export const App: React.FC = () => {
           onClose={() => setViewPage('game')}
         />
       ) : (
-      <main className="workspace">
+      <main className={`workspace ${isRoundComplete ? 'is-mobile-complete' : 'is-mobile-playing'}`}>
         <section className="globe-panel">
           {playMode === 'triangulate' ? (
             <GlobeCanvas
@@ -909,6 +979,7 @@ export const App: React.FC = () => {
               mode={playMode}
               circlePuzzle={circlePuzzle}
               circleGuesses={circleGuesses}
+              circleDifficulty={circleDiff}
               linePuzzle={linePuzzle}
               lineGuesses={lineGuesses}
               beelineDifficulty={beelineDiff}
@@ -919,8 +990,32 @@ export const App: React.FC = () => {
           )}
         </section>
 
-        <aside className="side-panel">
+        <aside className="side-panel" ref={sidePanelRef}>
           <div className="panel-card">
+            {!isRoundComplete && (
+              <div className="mobile-action-bar">
+                <span className="mobile-status-text">
+                  {playMode === 'triangulate'
+                    ? closestSoFar
+                      ? `Closest: ${closestSoFar.city.name} (${formatDistance(closestSoFar.distanceKm, unit)})`
+                      : `Top ${Math.min(DIFFICULTY_LIMITS[difficulty], data.targets.length).toLocaleString()} · ${MAX_GUESSES} guesses`
+                    : playMode === 'circle' && circlePuzzle
+                      ? `${formatDistance(circlePuzzle.radiusKm, unit)} · ${circleTotalPoints}/${MAX_ROUND_SCORE} pts`
+                      : linePuzzle
+                        ? `${linePuzzle.cityA.name} ↔ ${linePuzzle.cityB.name} · ${lineTotalPoints}/${MAX_ROUND_SCORE}`
+                        : ''}
+                </span>
+                <button
+                  type="button"
+                  className="mobile-guesses-trigger"
+                  onClick={() => setMobileGuessesOpen(true)}
+                  aria-expanded={mobileGuessesOpen}
+                >
+                  Guesses ({playMode === 'triangulate' ? guesses.length : playMode === 'circle' ? circleGuesses.length : lineGuesses.length}/{playMode === 'triangulate' ? MAX_GUESSES : playMode === 'circle' ? CIRCLE_MAX_GUESSES : LINE_MAX_GUESSES})
+                </button>
+              </div>
+            )}
+
             {playMode === 'triangulate' && (
               <>
                 <div className="panel-header">
@@ -1113,15 +1208,18 @@ export const App: React.FC = () => {
                     </div>
 
                     <div className="gems-box">
-                      <div className="gems-title">Top 5 cities in this circle (avoid #1–#3):</div>
+                      <div className="gems-title">
+                        Top 5 cities in this circle (avoid #1–#{CIRCLE_TRAP_POINTS[circleDiff].length}):
+                      </div>
                       <div className="gems-list">
                         {circlePuzzle.insideCities.slice(0, 5).map((c, idx) => {
-                          const isTop3 = idx < 3;
-                          const pts = isTop3 ? (idx + 1) * 5 : 20;
+                          const traps = CIRCLE_TRAP_POINTS[circleDiff];
+                          const isTrap = idx < traps.length;
+                          const pts = isTrap ? traps[idx] : 20;
                           return (
                             <a
                               key={c.id}
-                              className={`gem-chip ${isTop3 ? 'is-trap' : 'is-full'}`}
+                              className={`gem-chip ${isTrap ? 'is-trap' : 'is-full'}`}
                               href={c.wikiUrl}
                               target="_blank"
                               rel="noopener noreferrer"
@@ -1151,7 +1249,9 @@ export const App: React.FC = () => {
                 ) : (
                   <div className="panel-footer">
                     <span className="footer-hint">
-                      Avoid top 3 (<strong>5 / 10 / 15</strong>) · All else <strong>20 pts</strong>
+                      Avoid top {CIRCLE_TRAP_POINTS[circleDiff].length} (
+                      <strong>{CIRCLE_TRAP_POINTS[circleDiff].join(' / ')}</strong>) · All else{' '}
+                      <strong>20 pts</strong>
                     </span>
                     <div className="footer-actions">
                       {circleGuesses.length > 0 && (
@@ -1287,6 +1387,143 @@ export const App: React.FC = () => {
           </div>
         </aside>
       </main>
+      )}
+
+      {/* Zero-shift mobile slide-over Guesses & round actions drawer */}
+      {mobileGuessesOpen && viewPage === 'game' && (
+        <div className="mobile-guesses-overlay" role="dialog" aria-label="Previous guesses">
+          <div
+            className="mobile-guesses-backdrop"
+            onPointerDown={() => setMobileGuessesOpen(false)}
+            aria-hidden="true"
+          />
+          <div className="mobile-guesses-sheet">
+            <div className="mobile-guesses-head">
+              <div>
+                <h3 className="mobile-guesses-title">
+                  {playMode === 'triangulate'
+                    ? `Guesses (${guesses.length}/${MAX_GUESSES})`
+                    : playMode === 'circle'
+                      ? `Circle Guesses (${circleGuesses.length}/${CIRCLE_MAX_GUESSES}) · ${circleTotalPoints}/100`
+                      : `Beeline Guesses (${lineGuesses.length}/${LINE_MAX_GUESSES}) · ${lineTotalPoints}/100`}
+                </h3>
+              </div>
+              <div className="mobile-guesses-actions">
+                {playMode === 'triangulate' && (
+                  <>
+                    {guesses.length > 0 && (
+                      <button
+                        type="button"
+                        className="btn-ghost"
+                        onClick={() => {
+                          setMobileGuessesOpen(false);
+                          handleRevealEarly();
+                        }}
+                      >
+                        Reveal
+                      </button>
+                    )}
+                    {mode === 'endless' && (
+                      <button
+                        type="button"
+                        className="btn-ghost"
+                        onClick={() => {
+                          setMobileGuessesOpen(false);
+                          handleNextRound();
+                        }}
+                      >
+                        Skip
+                      </button>
+                    )}
+                  </>
+                )}
+                {playMode === 'circle' && (
+                  <>
+                    {circleGuesses.length > 0 && (
+                      <button
+                        type="button"
+                        className="btn-ghost"
+                        onClick={() => {
+                          setMobileGuessesOpen(false);
+                          handleRevealEarly();
+                        }}
+                      >
+                        Finish
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="btn-ghost"
+                      onClick={() => {
+                        setMobileGuessesOpen(false);
+                        handleNextRound();
+                      }}
+                    >
+                      New
+                    </button>
+                  </>
+                )}
+                {playMode === 'corridor' && (
+                  <>
+                    {lineGuesses.length > 0 && (
+                      <button
+                        type="button"
+                        className="btn-ghost"
+                        onClick={() => {
+                          setMobileGuessesOpen(false);
+                          handleRevealEarly();
+                        }}
+                      >
+                        Finish
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="btn-ghost"
+                      onClick={() => {
+                        setMobileGuessesOpen(false);
+                        handleNextRound();
+                      }}
+                    >
+                      New
+                    </button>
+                  </>
+                )}
+                <button
+                  type="button"
+                  className="mobile-guesses-close"
+                  onClick={() => setMobileGuessesOpen(false)}
+                  aria-label="Close guesses drawer"
+                >
+                  ×
+                </button>
+              </div>
+            </div>
+
+            <div className="mobile-guesses-body">
+              {playMode === 'triangulate' ? (
+                <GuessList
+                  guesses={guesses}
+                  unit={unit}
+                  revealed={status !== 'playing'}
+                  hoveredGuessId={hoveredGuessId}
+                  onHoverGuess={setHoveredGuessId}
+                />
+              ) : (
+                <ChallengeGuessList
+                  mode={playMode}
+                  circleGuesses={circleGuesses}
+                  circleRadiusKm={circlePuzzle?.radiusKm ?? CIRCLE_DIFFICULTY_RADII[circleDiff]}
+                  lineGuesses={lineGuesses}
+                  unit={unit}
+                  revealed={isRoundComplete}
+                  hoveredGuessId={hoveredGuessId}
+                  onHoverGuess={setHoveredGuessId}
+                />
+              )}
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

@@ -515,7 +515,7 @@ export const StatsPage: React.FC<StatsPageProps> = ({
                   <th>Perfect 100s</th>
                   <th>Inside Hit %</th>
                   <th>Clean 20-pt %</th>
-                  <th>Top-3 Trap %</th>
+                  <th>Trap Hit %</th>
                 </tr>
               </thead>
               <tbody>

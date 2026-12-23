@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { geoCircle, geoInterpolate, geoOrthographic, geoPath } from 'd3-geo';
 import type {
   BeelineDifficulty,
+  CircleDifficulty,
   CircleGuessRecord,
   CirclePuzzle,
   DistanceUnit,
@@ -9,6 +10,7 @@ import type {
   LinePuzzle,
 } from '../types';
 import {
+  CIRCLE_TRAP_POINTS,
   EARTH_RADIUS_KM,
   clamp,
   formatDistance,
@@ -22,6 +24,7 @@ interface ChallengeGlobeProps {
   mode: 'circle' | 'corridor';
   circlePuzzle: CirclePuzzle | null;
   circleGuesses: CircleGuessRecord[];
+  circleDifficulty: CircleDifficulty;
   linePuzzle: LinePuzzle | null;
   lineGuesses: LineGuessRecord[];
   beelineDifficulty: BeelineDifficulty;
@@ -56,6 +59,7 @@ export const ChallengeGlobeCanvas: React.FC<ChallengeGlobeProps> = ({
   mode,
   circlePuzzle,
   circleGuesses,
+  circleDifficulty,
   linePuzzle,
   lineGuesses,
   beelineDifficulty,
@@ -433,19 +437,20 @@ export const ChallengeGlobeCanvas: React.FC<ChallengeGlobeProps> = ({
           ctx.restore();
         }
 
-        // On reveal, highlight the top 5 highest-rated cities inside the circle (#1–#3 traps, #4–#5 full 20-pt answers)
+        // On reveal, highlight the top 5 highest-rated cities inside the circle (traps in amber, 20-pt answers in emerald)
         if (revealed) {
+          const traps = CIRCLE_TRAP_POINTS[circleDifficulty];
           const top5 = circlePuzzle.insideCities.slice(0, 5);
           top5.forEach((topCity, i) => {
             const p = proj([topCity.lon, topCity.lat]);
             if (!p) return;
-            const isTop3 = i < 3;
-            const pts = isTop3 ? (i + 1) * 5 : 20;
-            const accent = isTop3 ? '#fbbf24' : '#10b981';
+            const isTrap = i < traps.length;
+            const pts = isTrap ? traps[i] : 20;
+            const accent = isTrap ? '#fbbf24' : '#10b981';
             ctx.save();
             ctx.translate(p[0], p[1]);
             ctx.rotate(Math.PI / 4);
-            ctx.fillStyle = isTop3 ? 'rgba(251, 191, 36, 0.92)' : 'rgba(16, 185, 129, 0.92)';
+            ctx.fillStyle = isTrap ? 'rgba(251, 191, 36, 0.92)' : 'rgba(16, 185, 129, 0.92)';
             ctx.fillRect(-3.5, -3.5, 7, 7);
             ctx.strokeStyle = '#070c16';
             ctx.lineWidth = 1.2;
@@ -800,6 +805,7 @@ export const ChallengeGlobeCanvas: React.FC<ChallengeGlobeProps> = ({
     circlePuzzle,
     circleGeo,
     circleGuesses,
+    circleDifficulty,
     linePuzzle,
     lineGeometry,
     lineGuesses,
@@ -857,9 +863,12 @@ export const ChallengeGlobeCanvas: React.FC<ChallengeGlobeProps> = ({
       <div className="canvas-hud canvas-hud-bottom">
         <span>
           {mode === 'circle'
-            ? revealed
-              ? 'Diamonds show the top 5 cities inside the circle (amber = top 3 traps, green = 20 pts)'
-              : 'Name 5 cities inside the amber circle · Avoid the top 3 (5/10/15 pts) for 20 pts each'
+            ? (() => {
+                const traps = CIRCLE_TRAP_POINTS[circleDifficulty];
+                return revealed
+                  ? `Diamonds show top 5 inside the circle (amber = top ${traps.length} traps, green = 20 pts)`
+                  : `Name 5 cities inside the circle · Avoid top ${traps.length} (${traps.join('/')} pts) for 20 pts each`;
+              })()
             : revealed
               ? 'Green diamonds show the closest valid cities along this beeline · Drag to inspect'
               : `Name 5 cities close to the beeline (outside ${linePuzzle ? formatDistance(linePuzzle.cushionKm, unit) : ''} endpoint cushions)`}

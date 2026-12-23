@@ -240,6 +240,18 @@ export const MAX_ROUND_SCORE = 100;
 export const CHALLENGE_MAX_GUESS_POINTS = 20;
 
 /**
+ * Circle trap point schedules by difficulty (larger circle = more top-rated traps to avoid):
+ * - Easy (500 km):   top 4 are traps -> #1=4, #2=8, #3=12, #4=16, #5+=20
+ * - Medium (300 km): top 3 are traps -> #1=5, #2=10, #3=15, #4+=20
+ * - Hard (175 km):   top 2 are traps -> #1=7, #2=14, #3+=20
+ */
+export const CIRCLE_TRAP_POINTS: Record<'easy' | 'medium' | 'hard', readonly number[]> = {
+  easy: [4, 8, 12, 16],
+  medium: [5, 10, 15],
+  hard: [7, 14],
+};
+
+/**
  * Score a Triangulate round on a 0..100 scale:
  * - Exact match on guesses 1–4 -> 100
  * - Exact match on guess 5..8 -> -5 pts per guess from the 5th onward (95, 90, 85, 80)
@@ -268,25 +280,26 @@ export function computeRoundScore(
 }
 
 /**
- * Mode 2 (Circle): simple "avoid the top 3" scoring (5 guesses -> up to 100 pts total):
- * - #1 highest rated in circle -> 5 pts
- * - #2 highest rated in circle -> 10 pts
- * - #3 highest rated in circle -> 15 pts
- * - #4+ (all other cities inside circle) -> 20 pts
+ * Mode 2 (Circle): difficulty-scaled "avoid the top N" scoring (5 guesses -> up to 100 pts):
+ * - Easy (500 km):   #1=4, #2=8, #3=12, #4=16, #5+=20
+ * - Medium (300 km): #1=5, #2=10, #3=15, #4+=20
+ * - Hard (175 km):   #1=7, #2=14, #3+=20
  * Assumes `insideCities` is sorted descending by prominence (highest rated at index 0).
  */
 export function computeCircleRankScore(
   cityId: string,
-  insideCities: ReadonlyArray<{ id: string }>
+  insideCities: ReadonlyArray<{ id: string }>,
+  difficulty: 'easy' | 'medium' | 'hard' = 'medium'
 ): { circleRank: number; points: number } {
   const idx = insideCities.findIndex((c) => c.id === cityId);
   if (idx === -1) {
     return { circleRank: 0, points: 0 };
   }
   const circleRank = idx + 1;
-  if (circleRank === 1) return { circleRank, points: 5 };
-  if (circleRank === 2) return { circleRank, points: 10 };
-  if (circleRank === 3) return { circleRank, points: 15 };
+  const traps = CIRCLE_TRAP_POINTS[difficulty];
+  if (idx < traps.length) {
+    return { circleRank, points: traps[idx] };
+  }
   return { circleRank, points: CHALLENGE_MAX_GUESS_POINTS };
 }
 
@@ -351,9 +364,11 @@ export function projectPointToGreatCircleSegment(
 
 /**
  * Mode 3 (Beeline): 0 pts if off-segment; otherwise 2..20 pts per guess (0..100 total across 5 guesses)
- * by perpendicular closeness to the great-circle segment (0 km -> 20 pts, decays smoothly toward 2 pts).
+ * using a forgiving ^2 power curve by perpendicular distance off the great circle
+ * (0 km -> 20 pts, 100 km -> 17 pts, 200 km -> 14 pts, 500 km -> 7 pts, 1,000+ km -> 2 pts).
  */
 export function computeLineClosenessPoints(perpDistanceKm: number, onSegment: boolean): number {
   if (!onSegment) return 0;
-  return clamp(Math.round(2 + 18 * Math.exp(-perpDistanceKm / 200)), 2, CHALLENGE_MAX_GUESS_POINTS);
+  const closeness = clamp(1 - perpDistanceKm / 1000, 0, 1);
+  return clamp(Math.round(2 + 18 * Math.pow(closeness, 2)), 2, CHALLENGE_MAX_GUESS_POINTS);
 }
