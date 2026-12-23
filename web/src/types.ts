@@ -17,6 +17,10 @@ export interface City {
   searchName: string;
   searchFull: string;
   searchAliases: string[];
+  /** Precomputed ASCII letters-and-space fields for mobile keyboard & next-letter pruning */
+  alphaName: string;
+  alphaFull: string;
+  alphaAliases: string[];
   displayLabel: string;
 }
 

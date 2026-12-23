@@ -1,15 +1,46 @@
 import type { City, LoadedGameData, RawGameDataBundle } from '../types';
 
+const SPECIAL_LATIN_MAP: Record<string, string> = {
+  ø: 'o',
+  ł: 'l',
+  đ: 'd',
+  ß: 'ss',
+  æ: 'ae',
+  œ: 'oe',
+  ð: 'd',
+  þ: 'th',
+  ı: 'i',
+};
+
 /**
- * Unicode-aware normalization: strips Latin combining diacritics while preserving
- * all scripts (Chinese, Japanese, Korean, Cyrillic, Arabic, Devanagari, etc.).
+ * Unicode-aware normalization: strips Latin combining diacritics & transliterates
+ * special Latin letters (ø, ł, đ, ß, æ, œ) while preserving non-Latin scripts
+ * (Chinese, Japanese, Korean, Cyrillic, Arabic, Devanagari, etc.).
  */
 export function normalizeQuery(input: string): string {
   return input
     .normalize('NFD')
     .replace(/\p{Mn}+/gu, '')
     .toLowerCase()
+    .replace(/[øłđßæœðþı]/g, (ch) => SPECIAL_LATIN_MAP[ch] ?? ch)
+    .replace(/['’ʻ`]/g, '')
     .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * ASCII letters-and-space normalization for the mobile custom keyboard:
+ * strips diacritics, apostrophes, and punctuation, leaving strictly [a-z ] tokens.
+ */
+export function normalizeAlphaSpace(input: string): string {
+  return input
+    .normalize('NFD')
+    .replace(/\p{Mn}+/gu, '')
+    .toLowerCase()
+    .replace(/[øłđßæœðþı]/g, (ch) => SPECIAL_LATIN_MAP[ch] ?? ch)
+    .replace(/['’ʻ`]/g, '')
+    .replace(/[^a-z\s]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -59,6 +90,9 @@ export function loadGameData(): Promise<LoadedGameData> {
         const displayLabel = formatCityDisplay(name, qualifier, country);
         const aliases = Array.isArray(rawAliases) ? rawAliases : [];
         const searchAliases = aliases.map(normalizeQuery);
+        const alphaName = normalizeAlphaSpace(name);
+        const alphaFull = normalizeAlphaSpace(`${name} ${qualifier}`);
+        const alphaAliases = aliases.map(normalizeAlphaSpace);
         const rating =
           typeof rawRating === 'number' && Number.isFinite(rawRating)
             ? Math.max(0, Math.min(1, rawRating))
@@ -80,6 +114,9 @@ export function loadGameData(): Promise<LoadedGameData> {
           // Intentionally excludes country name so players cannot browse/peek cities by country
           searchFull: normalizeQuery(`${name} ${qualifier}`),
           searchAliases,
+          alphaName,
+          alphaFull,
+          alphaAliases,
           displayLabel,
         };
         cities[i] = city;

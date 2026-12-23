@@ -118,3 +118,159 @@ export function filterCities(
     ...substringMatch,
   ].slice(0, limit);
 }
+
+export interface MobileSearchResult {
+  matches: CityMatch[];
+  totalMatches: number;
+  /** Exact set of next characters ('a'..'z' and ' ') that still yield at least one valid city */
+  validNextChars: Set<string>;
+}
+
+/**
+ * Scan a normalized ASCII [a-z ] haystack for prefix or word-start matches against `needle`
+ * (which may end with a single space like "new "). Collects every valid next character into `out`.
+ * Returns match rank: 3 = exact, 2 = startsWith, 1 = word-start match, 0 = none.
+ */
+function scanAlphaHaystack(haystack: string, needle: string, out: Set<string>): number {
+  if (!haystack) return 0;
+  const nLen = needle.length;
+  let best = 0;
+
+  if (haystack.startsWith(needle)) {
+    if (haystack.length === nLen) {
+      best = 3;
+    } else {
+      out.add(haystack[nLen]);
+      best = 2;
+    }
+  }
+
+  // Also allow word-boundary prefix matching (e.g. "york" -> "new york city")
+  const spacedNeedle = ' ' + needle;
+  let idx = haystack.indexOf(spacedNeedle);
+  while (idx !== -1) {
+    const nextPos = idx + 1 + nLen;
+    if (nextPos < haystack.length) {
+      out.add(haystack[nextPos]);
+    }
+    if (best === 0) best = 1;
+    idx = haystack.indexOf(spacedNeedle, idx + 1);
+  }
+
+  return best;
+}
+
+/**
+ * Instant letters-and-space mobile search + exact impossible-letter elimination:
+ * - Preserves a single trailing space (e.g. "new ") so the next letter narrows cleanly to the next word.
+ * - Guarantees 1-to-1 consistency: every enabled key in `validNextChars` leads to >= 1 matching city.
+ * - Never matches country names (consistent with desktop anti-peeking rule).
+ */
+export function searchCitiesMobile(
+  cities: City[],
+  rawInput: string,
+  excludedIds: Set<string>,
+  limit = 10
+): MobileSearchResult {
+  // Keep only [a-z ], strip leading spaces, collapse internal spaces, preserve at most one trailing space
+  const cleaned = rawInput
+    .toLowerCase()
+    .replace(/[^a-z ]/g, '')
+    .replace(/^ +/, '')
+    .replace(/ {2,}/g, ' ');
+
+  const validNextChars = new Set<string>();
+
+  if (!cleaned) {
+    for (let i = 0; i < cities.length; i++) {
+      const c = cities[i];
+      if (excludedIds.has(c.id)) continue;
+      if (c.alphaName) validNextChars.add(c.alphaName[0]);
+      if (c.alphaFull) {
+        const sp = c.alphaFull.indexOf(' ');
+        if (sp !== -1 && sp + 1 < c.alphaFull.length) {
+          validNextChars.add(c.alphaFull[sp + 1]);
+        }
+      }
+      const aa = c.alphaAliases;
+      for (let a = 0; a < aa.length; a++) {
+        if (aa[a]) validNextChars.add(aa[a][0]);
+      }
+      if (validNextChars.size >= 26) break;
+    }
+    validNextChars.delete(' ');
+    return { matches: [], totalMatches: 0, validNextChars };
+  }
+
+  const exactName: CityMatch[] = [];
+  const exactAlias: CityMatch[] = [];
+  const prefixName: CityMatch[] = [];
+  const prefixAlias: CityMatch[] = [];
+  const wordPrefixName: CityMatch[] = [];
+  const prefixFull: CityMatch[] = [];
+  const wordPrefixAlias: CityMatch[] = [];
+
+  const cap = limit * 2;
+  let totalMatches = 0;
+
+  for (let i = 0; i < cities.length; i++) {
+    const c = cities[i];
+    if (excludedIds.has(c.id)) continue;
+
+    const nameRank = scanAlphaHaystack(c.alphaName, cleaned, validNextChars);
+    const fullRank =
+      c.alphaFull !== c.alphaName ? scanAlphaHaystack(c.alphaFull, cleaned, validNextChars) : 0;
+
+    let aliasBestRank = 0;
+    let aliasBestLabel: string | undefined;
+    const aa = c.alphaAliases;
+    for (let a = 0; a < aa.length; a++) {
+      if (!aa[a]) continue;
+      const r = scanAlphaHaystack(aa[a], cleaned, validNextChars);
+      if (r > aliasBestRank) {
+        aliasBestRank = r;
+        aliasBestLabel = c.aliases[a];
+      }
+    }
+
+    if (nameRank === 0 && fullRank === 0 && aliasBestRank === 0) continue;
+    totalMatches++;
+
+    if (nameRank === 3) {
+      exactName.push({ city: c });
+    } else if (aliasBestRank === 3) {
+      exactAlias.push({ city: c, matchedAlias: aliasBestLabel });
+    } else if (nameRank === 2) {
+      if (prefixName.length < cap) prefixName.push({ city: c });
+    } else if (aliasBestRank === 2) {
+      if (prefixAlias.length < cap) prefixAlias.push({ city: c, matchedAlias: aliasBestLabel });
+    } else if (nameRank === 1) {
+      if (wordPrefixName.length < cap) wordPrefixName.push({ city: c });
+    } else if (fullRank >= 2) {
+      if (prefixFull.length < cap) prefixFull.push({ city: c });
+    } else if (fullRank === 1) {
+      if (wordPrefixName.length < cap) wordPrefixName.push({ city: c });
+    } else if (aliasBestRank === 1) {
+      if (wordPrefixAlias.length < cap) {
+        wordPrefixAlias.push({ city: c, matchedAlias: aliasBestLabel });
+      }
+    }
+  }
+
+  // Never allow consecutive spaces
+  if (cleaned.endsWith(' ')) {
+    validNextChars.delete(' ');
+  }
+
+  const matches = [
+    ...exactName,
+    ...exactAlias,
+    ...prefixName,
+    ...prefixAlias,
+    ...wordPrefixName,
+    ...prefixFull,
+    ...wordPrefixAlias,
+  ].slice(0, limit);
+
+  return { matches, totalMatches, validNextChars };
+}
