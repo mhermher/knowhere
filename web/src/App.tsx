@@ -687,7 +687,9 @@ export const App: React.FC = () => {
     activeTriStats.played > 0 ? activeTriStats.currentStreak : stats.currentStreak;
 
   return (
-    <div className={`app-shell ${viewPage !== 'game' ? 'is-directory' : ''}`}>
+    <div
+      className={`app-shell ${viewPage !== 'game' ? 'is-directory' : ''} ${viewPage === 'game' && !isRoundComplete ? 'is-mobile-playing-shell' : ''}`}
+    >
       {mobileDrawerOpen && (
         <div
           className="mobile-drawer-backdrop"
